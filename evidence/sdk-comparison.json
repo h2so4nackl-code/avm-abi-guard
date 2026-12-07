@@ -1,0 +1,93 @@
+{
+  "builder_sdk_commit": "072352bac1c682505625d60ed6b92ce6618db63c",
+  "builder_sha256": "1c3e5d43ca3bf636fa18ac29d2111950ed7fd1806ba7269599ff1ad48294cb43",
+  "malformed_acab": "inconclusive",
+  "pairs_0_6_7_to_0_6_8": [
+    {
+      "baseline_acab_sha256": "97a2c23f225da59eb76c3aedc781d610745e85b5f8e45cfe960e914dfbc8e6ed",
+      "candidate_acab_sha256": "97a2c23f225da59eb76c3aedc781d610745e85b5f8e45cfe960e914dfbc8e6ed",
+      "changes": [],
+      "component": "contracts/audit",
+      "project": "revenue",
+      "status": "compatible_in_scope"
+    },
+    {
+      "baseline_acab_sha256": "e0502b21192aa653ec920eb92641d3b413873e6987a0082de8d600a9fb49977b",
+      "candidate_acab_sha256": "e0502b21192aa653ec920eb92641d3b413873e6987a0082de8d600a9fb49977b",
+      "changes": [],
+      "component": "contracts/receiver",
+      "project": "revenue",
+      "status": "compatible_in_scope"
+    },
+    {
+      "baseline_acab_sha256": "723542bfb1cb03c60caaf7c222722ff82683b661ae2f21ed5b4f1fc9e7f07fd1",
+      "candidate_acab_sha256": "723542bfb1cb03c60caaf7c222722ff82683b661ae2f21ed5b4f1fc9e7f07fd1",
+      "changes": [],
+      "component": "contracts/vault",
+      "project": "revenue",
+      "status": "compatible_in_scope"
+    },
+    {
+      "baseline_acab_sha256": "768a902062ab2d10efc93eba451bf001e47050f92104781e109c64c52d2dfa85",
+      "candidate_acab_sha256": "768a902062ab2d10efc93eba451bf001e47050f92104781e109c64c52d2dfa85",
+      "changes": [],
+      "component": "fixtures/wallet",
+      "project": "revenue",
+      "status": "compatible_in_scope"
+    },
+    {
+      "baseline_acab_sha256": "4943567f29165b5e4b04dce8270e0c07afea8fcb7ba780993f869de731db7e0a",
+      "candidate_acab_sha256": "4943567f29165b5e4b04dce8270e0c07afea8fcb7ba780993f869de731db7e0a",
+      "changes": [],
+      "component": "contracts/receiver",
+      "project": "vesting",
+      "status": "compatible_in_scope"
+    },
+    {
+      "baseline_acab_sha256": "60c5df5b3be4a300f8f60cfd5c2df33d5325da12623f70a6a65950c203379c4a",
+      "candidate_acab_sha256": "60c5df5b3be4a300f8f60cfd5c2df33d5325da12623f70a6a65950c203379c4a",
+      "changes": [],
+      "component": "contracts/vesting",
+      "project": "vesting",
+      "status": "compatible_in_scope"
+    },
+    {
+      "baseline_acab_sha256": "768a902062ab2d10efc93eba451bf001e47050f92104781e109c64c52d2dfa85",
+      "candidate_acab_sha256": "768a902062ab2d10efc93eba451bf001e47050f92104781e109c64c52d2dfa85",
+      "changes": [],
+      "component": "fixtures/wallet",
+      "project": "vesting",
+      "status": "compatible_in_scope"
+    }
+  ],
+  "scope": "public example ABI artifacts and a synthetic JSON negative control; no live contracts",
+  "synthetic_field_id_swap": {
+    "original_acab_sha256": "04b60f60dd5df282718dd6fb33713ffe1d2c47fc0c58469ba66054c2950b3f3e",
+    "report": {
+      "changes": [
+        {
+          "code": "METHOD_INPUT_CHANGED",
+          "detail": "input.field[2]: amount \u2192 fuel_fee_shells (name or wire position changed).",
+          "level": "breaking",
+          "path": "method.shellnet.mint"
+        }
+      ],
+      "new_abi_hash": "9455737fe23153d0420e42cc9521959e41599c7b0e5b85fd5d7d756a7d9b4be0",
+      "old_abi_hash": "9455737fe23153d0420e42cc9521959e41599c7b0e5b85fd5d7d756a7d9b4be0",
+      "opaque_surfaces": {
+        "baseline": [
+          "init",
+          "method.shellnet.mint.output",
+          "state"
+        ],
+        "candidate": [
+          "init",
+          "method.shellnet.mint.output",
+          "state"
+        ]
+      },
+      "scope": "ABI declarations only; no runtime behavior, opaque byte layout, authorization or state migration proof",
+      "status": "breaking"
+    }
+  }
+}
