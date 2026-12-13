@@ -1,0 +1,69 @@
+{
+  "abi_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "state_schema_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "state_root_type_id": 2,
+  "init_input_type_id": 2,
+  "types": [
+    {
+      "body": {},
+      "fixed_size": 8,
+      "kind": "u64",
+      "name": "u64",
+      "type_id": 1
+    },
+    {
+      "body": {
+        "fields": [
+          {
+            "field_id": 1,
+            "name": "amount",
+            "type_id": 1
+          },
+          {
+            "field_id": 2,
+            "name": "fee",
+            "type_id": 1
+          }
+        ]
+      },
+      "fixed_size": 16,
+      "kind": "struct",
+      "name": "pair",
+      "type_id": 2
+    }
+  ],
+  "methods": [
+    {
+      "input_type_id": 2,
+      "input_fixed_size": 16,
+      "output_type_id": 1,
+      "name": "demo.run",
+      "method_id": "0x1111111111111111"
+    }
+  ],
+  "events": [
+    {
+      "fields": [
+        {
+          "field_id": 1,
+          "name": "amount",
+          "type_id": 1
+        },
+        {
+          "field_id": 2,
+          "name": "fee",
+          "type_id": 1
+        }
+      ],
+      "name": "demo.done",
+      "event_id": "0x2222222222222222"
+    }
+  ],
+  "errors": [
+    {
+      "name": "wrong_input",
+      "message": "Bad input",
+      "status_code": 100
+    }
+  ]
+}

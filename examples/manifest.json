@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "contracts": [
+    {
+      "name": "demo-compatible",
+      "baseline": "baseline.json",
+      "candidate": "candidate-compatible.json"
+    },
+    {
+      "name": "demo-breaking",
+      "baseline": "baseline.json",
+      "candidate": "candidate-breaking.json"
+    }
+  ]
+}

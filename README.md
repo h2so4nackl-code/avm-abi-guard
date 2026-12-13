@@ -1,4 +1,4 @@
-# AVM ABI Guard v0.1.0
+# AVM ABI Guard v1.21.0
 
 A dependency-free Python 3.10+ CLI that checks contract ABI declarations before
 merging an Acki Nacki AVM upgrade. It compares binary ACAB via the installed
@@ -50,7 +50,7 @@ contract PR, run the command above after building and collecting both ABIs.
   prove compatibility. Behavior, authorization, gas/FUEL, deployment and
   app-level semantics are not checked. An ABI hash change alone is metadata;
   the tool does not authenticate an exported JSON file.
-- v0.1 supports structs, fixed bytes and the primitive kinds listed in
+- This release supports structs, fixed bytes and the primitive kinds listed in
   PRIMITIVE. Recursive/overdeep graphs and unknown kinds (including
   currently unsupported compound forms) are inconclusive. The guard does
   not guess future formats.
@@ -75,3 +75,24 @@ SDK distribution and the local pilot tree containing the seven pinned
 artifact pairs. The evidence records the exact ACAB SHA-256 values.
 
     python3 verify_sdk.py --sdk /path/to/avm-sdk-linux-x86_64 --pilot-root /path/to/pilot
+
+## Check a multi-contract upgrade (v1.21.0)
+
+    python3 abi_guard.py --manifest examples/manifest.json --json --deny-review
+    python3 abi_guard.py --version
+
+A manifest has numeric `schema: 1` and an ordered `contracts` array with
+1–32 entries. Each entry has a unique `name`, a `baseline` path and a
+`candidate` path. Paths are relative to the manifest and cannot leave its
+directory, including through symbolic links. The baseline and candidate
+must refer to different files. The existing per-input decoder and size
+bounds apply. If comparing ACAB files, supply the same trusted local
+`--sdk-builder` as for single-pair mode. The supplied example is a synthetic
+negative control: one compatible pair and one breaking pair.
+
+The aggregate report preserves every contract's result and finding.
+Inconclusive evidence returns 2 even if another pair is breaking, so the
+missing evidence is not hidden; otherwise breaking returns 1, review
+returns 1 with `--deny-review`, and compatibility returns 0. No result
+authenticates the provenance of the baseline. Keep the manifests and
+baselines under the trusted release process.

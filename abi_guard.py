@@ -10,6 +10,11 @@ import subprocess
 import sys
 import tempfile
 
+from abi_batch import compare_manifest
+
+VERSION = "1.21.0"
+ERRORS = (ValueError, OSError, TypeError, RecursionError, RuntimeError, subprocess.SubprocessError)
+
 LIMIT = 2 ** 20
 ROWS = 4096
 MAX_DEPTH = 64
@@ -301,15 +306,26 @@ def load(file, sdk_builder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("baseline", type=Path)
-    parser.add_argument("candidate", type=Path)
+    parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
+    parser.add_argument("baseline", type=Path, nargs="?")
+    parser.add_argument("candidate", type=Path, nargs="?")
+    parser.add_argument("--manifest", type=Path, help="check a bounded set of contract ABI pairs")
     parser.add_argument("--sdk-builder", type=Path)
     parser.add_argument("--deny-review", action="store_true", help="also fail CI on required manual review")
     parser.add_argument("--json", action="store_true", help="produce a machine-readable report")
     args = parser.parse_args()
+    if args.manifest is not None and (args.baseline is not None or args.candidate is not None):
+        parser.error("--manifest cannot be combined with positional ABIs")
+    if args.manifest is None and (args.baseline is None or args.candidate is None):
+        parser.error("provide both ABIs or --manifest")
     try:
-        result = compare(load(args.baseline, args.sdk_builder), load(args.candidate, args.sdk_builder))
-    except (ValueError, OSError, TypeError, RecursionError, subprocess.SubprocessError) as exc:
+        if args.manifest is None:
+            result = compare(load(args.baseline, args.sdk_builder), load(args.candidate, args.sdk_builder))
+        else:
+            need(args.manifest.is_file(), "manifest must be a regular file")
+            manifest = json.loads(read_limited(args.manifest), object_pairs_hook=unique)
+            result = compare_manifest(manifest, args.manifest, load, compare, need, args.sdk_builder, ERRORS, SCOPE)
+    except ERRORS as exc:
         if args.json:
             print(json.dumps({"status": "inconclusive", "error": str(exc), "scope": SCOPE}))
         else:
@@ -317,6 +333,14 @@ def main():
         return 2
     if args.json:
         print(json.dumps(result, indent=2, sort_keys=True))
+    elif args.manifest is not None:
+        print(f'{result["status"]}: {SCOPE}')
+        for item in result["contracts"]:
+            print(f'{item["contract"]}: {item["status"]}')
+            if "error" in item:
+                print("  " + item["error"])
+            for c in item.get("changes", ()):
+                print(f'  {c["level"]} {c["code"]} {c["path"]}: {c["detail"]}')
     else:
         print(f'{result["status"]}: {SCOPE}')
         visible = sum(len(items) for items in result["opaque_surfaces"].values())
@@ -324,6 +348,8 @@ def main():
             print(f"{visible} opaque surface entries across inputs: internal layouts are not checked.")
         for c in result["changes"]:
             print(f'{c["level"]} {c["code"]} {c["path"]}: {c["detail"]}')
+    if result["status"] == "inconclusive":
+        return 2
     return 1 if result["status"] == "breaking" or (args.deny_review and result["status"] == "review") else 0
 
 
