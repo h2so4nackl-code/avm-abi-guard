@@ -41,7 +41,7 @@ class ManifestCLI(unittest.TestCase):
     def test_version(self):
         r = run("--version")
         self.assertEqual(r.returncode,0)
-        self.assertTrue(r.stdout.strip().endswith(b"1.21.0"))
+        self.assertTrue(r.stdout.strip().endswith(b"3.0.0"))
 
     def test_exit_zero_and_stable_order_with_compatible_pairs(self):
         code,r = self.manifest_with([self.pair("z","same"),self.pair("a","same")])

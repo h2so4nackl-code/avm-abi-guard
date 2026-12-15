@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "contracts": [
+    {
+      "name": "demo-compatible",
+      "baseline": "baseline.json",
+      "candidate": "candidate-compatible.json",
+      "baseline_sha256": "e679ce39228f98394cfb00a75e1ee735197fee7f8ca8c40135c1568b28ab68dc"
+    },
+    {
+      "name": "demo-breaking",
+      "baseline": "baseline.json",
+      "candidate": "candidate-breaking.json",
+      "baseline_sha256": "e679ce39228f98394cfb00a75e1ee735197fee7f8ca8c40135c1568b28ab68dc"
+    }
+  ]
+}

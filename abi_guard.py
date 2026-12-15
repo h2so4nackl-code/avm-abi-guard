@@ -10,9 +10,9 @@ import subprocess
 import sys
 import tempfile
 
-from abi_batch import compare_manifest
+from abi_batch import baseline_pin, compare_manifest
 
-VERSION = "1.21.0"
+VERSION = "3.0.0"
 ERRORS = (ValueError, OSError, TypeError, RecursionError, RuntimeError, subprocess.SubprocessError)
 
 LIMIT = 2 ** 20
@@ -284,23 +284,28 @@ def read_limited(file):
     return raw
 
 
-def load(file, sdk_builder):
+def load(file, sdk_builder, pin=None):
     def invalid(value):
         raise ValueError(f"unsupported JSON number {value}")
     need(file.is_file(), f"not a regular input file: {file}")
+    raw_input = read_limited(file)
+    if pin is not None:
+        need(hashlib.sha256(raw_input).hexdigest() == pin, "baseline file SHA-256 mismatch")
     if file.suffix == ".acab":
         need(sdk_builder is not None, "ACAB requires --sdk-builder pointing to a trusted local SDK executable")
-        need(file.stat().st_size <= LIMIT, "ACAB exceeds 1 MiB")
         with tempfile.TemporaryDirectory() as work:
+            # Decode exactly the bytes that were read and optionally pinned.
+            input_file = Path(work) / "input.acab"
+            input_file.write_bytes(raw_input)
             stdout = Path(work) / "abi.json"
             stderr = Path(work) / "error.log"
             with stdout.open("wb") as out, stderr.open("wb") as err:
-                p = subprocess.run([str(sdk_builder.resolve()), "abi", "--acab", str(file.resolve()), "--json"],
+                p = subprocess.run([str(sdk_builder.resolve()), "abi", "--acab", str(input_file), "--json"],
                                    stdout=out, stderr=err, timeout=15, check=False, cwd=work)
             need(p.returncode == 0, f"SDK failed to decode {file.name} (exit {p.returncode})")
             raw = read_limited(stdout)
     else:
-        raw = read_limited(file)
+        raw = raw_input
     return Schema(json.loads(raw, object_pairs_hook=unique, parse_constant=invalid))
 
 
@@ -311,6 +316,9 @@ def main():
     parser.add_argument("candidate", type=Path, nargs="?")
     parser.add_argument("--manifest", type=Path, help="check a bounded set of contract ABI pairs")
     parser.add_argument("--sdk-builder", type=Path)
+    parser.add_argument("--baseline-sha256", help="expected SHA-256 of the baseline file bytes")
+    parser.add_argument("--require-baseline-pins", action="store_true",
+                        help="require baseline_sha256 for every manifest entry")
     parser.add_argument("--deny-review", action="store_true", help="also fail CI on required manual review")
     parser.add_argument("--json", action="store_true", help="produce a machine-readable report")
     args = parser.parse_args()
@@ -318,13 +326,20 @@ def main():
         parser.error("--manifest cannot be combined with positional ABIs")
     if args.manifest is None and (args.baseline is None or args.candidate is None):
         parser.error("provide both ABIs or --manifest")
+    if args.manifest is not None and args.baseline_sha256 is not None:
+        parser.error("--baseline-sha256 is for single-pair mode")
+    if args.manifest is None and args.require_baseline_pins:
+        parser.error("--require-baseline-pins needs --manifest")
     try:
         if args.manifest is None:
-            result = compare(load(args.baseline, args.sdk_builder), load(args.candidate, args.sdk_builder))
+            pin = None if args.baseline_sha256 is None else baseline_pin(args.baseline_sha256, need)
+            result = compare(load(args.baseline, args.sdk_builder, pin), load(args.candidate, args.sdk_builder))
+            if pin is not None:
+                result["baseline_file_sha256"] = pin
         else:
             need(args.manifest.is_file(), "manifest must be a regular file")
             manifest = json.loads(read_limited(args.manifest), object_pairs_hook=unique)
-            result = compare_manifest(manifest, args.manifest, load, compare, need, args.sdk_builder, ERRORS, SCOPE)
+            result = compare_manifest(manifest, args.manifest, load, compare, need, args.sdk_builder, ERRORS, SCOPE, args.require_baseline_pins)
     except ERRORS as exc:
         if args.json:
             print(json.dumps({"status": "inconclusive", "error": str(exc), "scope": SCOPE}))

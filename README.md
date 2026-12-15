@@ -1,4 +1,4 @@
-# AVM ABI Guard v1.21.0
+# AVM ABI Guard v3.0.0
 
 A dependency-free Python 3.10+ CLI that checks contract ABI declarations before
 merging an Acki Nacki AVM upgrade. It compares binary ACAB via the installed
@@ -96,3 +96,19 @@ missing evidence is not hidden; otherwise breaking returns 1, review
 returns 1 with `--deny-review`, and compatibility returns 0. No result
 authenticates the provenance of the baseline. Keep the manifests and
 baselines under the trusted release process.
+
+## Pin expected baseline bytes (v3.0.0)
+
+In single-pair mode, pass `--baseline-sha256` with the 64 lowercase hex
+characters previously obtained from the trusted baseline file. In manifest
+mode, set `baseline_sha256` on each contract and pass
+`--require-baseline-pins` so missing pins cannot silently pass. A mismatch
+is inconclusive (exit 2), not an ABI verdict. Existing unpinned commands
+remain compatible.
+
+    python3 abi_guard.py --manifest examples/manifest-pinned.json --require-baseline-pins --json
+
+This pin covers the original file bytes, not the declared ABI hash. For
+ACAB it covers the bytes handed to the installed SDK decoder. A pin does
+not authenticate a manifest supplied by a candidate; keep trusted pins
+outside candidate control. The example is a synthetic negative control.
