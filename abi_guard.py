@@ -12,7 +12,7 @@ import tempfile
 
 from abi_batch import baseline_pin, compare_manifest
 
-VERSION = "3.0.0"
+VERSION = "5.0.0"
 ERRORS = (ValueError, OSError, TypeError, RecursionError, RuntimeError, subprocess.SubprocessError)
 
 LIMIT = 2 ** 20
@@ -284,13 +284,13 @@ def read_limited(file):
     return raw
 
 
-def load(file, sdk_builder, pin=None):
+def load(file, sdk_builder, pin=None, role="baseline"):
     def invalid(value):
         raise ValueError(f"unsupported JSON number {value}")
     need(file.is_file(), f"not a regular input file: {file}")
     raw_input = read_limited(file)
     if pin is not None:
-        need(hashlib.sha256(raw_input).hexdigest() == pin, "baseline file SHA-256 mismatch")
+        need(hashlib.sha256(raw_input).hexdigest() == pin, f"{role} file SHA-256 mismatch")
     if file.suffix == ".acab":
         need(sdk_builder is not None, "ACAB requires --sdk-builder pointing to a trusted local SDK executable")
         with tempfile.TemporaryDirectory() as work:
@@ -319,6 +319,9 @@ def main():
     parser.add_argument("--baseline-sha256", help="expected SHA-256 of the baseline file bytes")
     parser.add_argument("--require-baseline-pins", action="store_true",
                         help="require baseline_sha256 for every manifest entry")
+    parser.add_argument("--candidate-sha256", help="expected SHA-256 of the candidate file bytes")
+    parser.add_argument("--require-candidate-pins", action="store_true",
+                        help="require candidate_sha256 for every manifest entry")
     parser.add_argument("--deny-review", action="store_true", help="also fail CI on required manual review")
     parser.add_argument("--json", action="store_true", help="produce a machine-readable report")
     args = parser.parse_args()
@@ -326,20 +329,23 @@ def main():
         parser.error("--manifest cannot be combined with positional ABIs")
     if args.manifest is None and (args.baseline is None or args.candidate is None):
         parser.error("provide both ABIs or --manifest")
-    if args.manifest is not None and args.baseline_sha256 is not None:
-        parser.error("--baseline-sha256 is for single-pair mode")
-    if args.manifest is None and args.require_baseline_pins:
-        parser.error("--require-baseline-pins needs --manifest")
+    if args.manifest is not None and (args.baseline_sha256 is not None or args.candidate_sha256 is not None):
+        parser.error("file SHA-256 flags are for single-pair mode")
+    if args.manifest is None and (args.require_baseline_pins or args.require_candidate_pins):
+        parser.error("required pin flags need --manifest")
     try:
         if args.manifest is None:
             pin = None if args.baseline_sha256 is None else baseline_pin(args.baseline_sha256, need)
-            result = compare(load(args.baseline, args.sdk_builder, pin), load(args.candidate, args.sdk_builder))
+            candidate_pin = None if args.candidate_sha256 is None else baseline_pin(args.candidate_sha256, need, "candidate")
+            result = compare(load(args.baseline, args.sdk_builder, pin), load(args.candidate, args.sdk_builder, candidate_pin, "candidate"))
+            if candidate_pin is not None:
+                result["candidate_file_sha256"] = candidate_pin
             if pin is not None:
                 result["baseline_file_sha256"] = pin
         else:
             need(args.manifest.is_file(), "manifest must be a regular file")
             manifest = json.loads(read_limited(args.manifest), object_pairs_hook=unique)
-            result = compare_manifest(manifest, args.manifest, load, compare, need, args.sdk_builder, ERRORS, SCOPE, args.require_baseline_pins)
+            result = compare_manifest(manifest, args.manifest, load, compare, need, args.sdk_builder, ERRORS, SCOPE, args.require_baseline_pins, args.require_candidate_pins)
     except ERRORS as exc:
         if args.json:
             print(json.dumps({"status": "inconclusive", "error": str(exc), "scope": SCOPE}))

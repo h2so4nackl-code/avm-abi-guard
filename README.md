@@ -1,4 +1,4 @@
-# AVM ABI Guard v3.0.0
+# AVM ABI Guard v5.0.0
 
 A dependency-free Python 3.10+ CLI that checks contract ABI declarations before
 merging an Acki Nacki AVM upgrade. It compares binary ACAB via the installed
@@ -112,3 +112,8 @@ This pin covers the original file bytes, not the declared ABI hash. For
 ACAB it covers the bytes handed to the installed SDK decoder. A pin does
 not authenticate a manifest supplied by a candidate; keep trusted pins
 outside candidate control. The example is a synthetic negative control.
+
+
+### Optional verification setting (v5.0.0)
+
+To bind the verdict to the exact candidate bytes intended for release, pass `--candidate-sha256` in single-pair mode. In a manifest, set `candidate_sha256` per entry and use `--require-candidate-pins` to reject missing pins. Supply independently obtained hashes; a pin does not authenticate the publisher.
